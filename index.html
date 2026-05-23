@@ -103,6 +103,15 @@
         .copy-btn { background: #2563eb; color: white; }
 
         .copyright { text-align: center; font-size: 11px; color: var(--text-sub); margin-top: 12px; font-weight: bold; letter-spacing: 0.05em; }
+
+        /* 解除コードUI用のスタイル */
+        #unlock-container {
+            display: none; background: #fee2e2; padding: 12px; border-radius: 10px; border: 2px solid #ef4444; margin-bottom: 12px;
+        }
+        #unlock-container p { color: #b91c1c; font-weight: bold; font-size: 14px; margin: 0 0 8px 0; }
+        .unlock-flex { display: flex; gap: 8px; }
+        #unlock-code { padding: 10px; font-size: 16px; border: 1px solid #ef4444; flex-grow: 1; }
+        .unlock-btn { background: #ef4444; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; white-space: nowrap; }
     </style>
 </head>
 <body>
@@ -206,6 +215,14 @@
 
     <div class="step-box" style="margin-bottom: 20px;">
         <h2>生成された記録 (SOAP)</h2>
+        <!-- 解除コード入力フォーム -->
+        <div id="unlock-container">
+            <p>⚠️ 無料での記録生成は月5回までです。<br>制限を解除するには解除コードを入力してください。</p>
+            <div class="unlock-flex">
+                <input type="text" id="unlock-code" placeholder="解除コード (半角英数字)">
+                <button class="unlock-btn" onclick="checkUnlockCode()">解除</button>
+            </div>
+        </div>
         <textarea id="output-soap" style="height:200px; font-size:14px;"></textarea>
     </div>
 </div>
@@ -227,6 +244,36 @@
     let vitals = { sick: false, radial: false, acvpu: 'A', move: 'none' };
     const acvpuJP = { A: "Alert(清明/従命可)", C: "Confusion(混乱/不穏)", V: "Voice(呼名反応)", P: "Pain(痛刺激反応)", U: "Unresponsive(無反応)" };
     const moveJP = { none: "変化なし", help: "要介助化", cant: "歩行不可", shake: "ふらつき", wheel: "寝たきり/車椅子化" };
+    
+    // 制限解除・カウント用設定
+    const UNLOCK_CODE_STRING = "ONMUSUBI0088";
+
+    // 毎月のリセットチェック処理
+    function checkMonthlyReset() {
+        const now = new Date();
+        const currentMonth = `${now.getFullYear()}-${now.getMonth() + 1}`; // 例: "2026-5"
+        const lastReset = localStorage.getItem('triageLastResetMonth');
+
+        if (lastReset !== currentMonth) {
+            localStorage.setItem('triageGenCount', '0');
+            localStorage.setItem('triageLastResetMonth', currentMonth);
+        }
+    }
+
+    // 解除コードの照合処理
+    function checkUnlockCode() {
+        const inputCode = document.getElementById('unlock-code').value.trim();
+        if (inputCode === UNLOCK_CODE_STRING) {
+            localStorage.setItem('triageIsUnlocked', 'true');
+            document.getElementById('unlock-container').style.display = 'none';
+            alert('制限が解除されました。記録生成が可能です。');
+        } else {
+            alert('解除コードが間違っています。');
+        }
+    }
+
+    // 初期化時にリセットチェックを実行
+    checkMonthlyReset();
 
     function toggleSym(btn, lv) {
         const name = btn.innerText.replace('✓ ', '');
@@ -282,7 +329,6 @@
             lv = 4;
         }
 
-        // 薬機法対応：断定的な表現を避け、施設規定への誘導を追加
         const config = {
             1: ["目安: レベル 1相当 (蘇生)", "施設規定に従い直ちに医師報告・救急要請", "res-lv1"],
             2: ["目安: レベル 2相当 (緊急)", "施設規定に従い至急の受診調整・報告", "res-lv2"],
@@ -297,6 +343,20 @@
     }
 
     function genSOAP() {
+        // 月をまたいでいないか最新のチェックを行う
+        checkMonthlyReset();
+
+        const isUnlocked = localStorage.getItem('triageIsUnlocked') === 'true';
+        let genCount = parseInt(localStorage.getItem('triageGenCount') || '0', 10);
+
+        // 制限チェック（未解除かつ5回以上）
+        if (!isUnlocked && genCount >= 5) {
+            document.getElementById('unlock-container').style.display = 'block';
+            alert('今月の記録生成の上限（5回）に達しました。\nこれ以上生成するには解除コードを入力してください。');
+            window.scrollTo({ top: document.getElementById('unlock-container').offsetTop - 100, behavior: 'smooth' });
+            return;
+        }
+
         const sub = document.getElementById('in-subjective').value || '特記なし';
         const otherSym = document.getElementById('in-other-sym').value || 'なし';
         const rr = document.getElementById('in-rr').value || '-';
@@ -324,6 +384,13 @@ A：入力データを既存のトリアージ基準に照らし合わせた結�
 ※本ツールによる結果は参考目安であり、確定的な医療診断ではない。
 
 P：所属施設のプロトコルに基づき対応。${document.getElementById('res-guide').innerText}。状態変化に留意し継続観察。`;
+
+        // カウントアップ（未解除の場合のみ）
+        if (!isUnlocked) {
+            genCount++;
+            localStorage.setItem('triageGenCount', genCount.toString());
+            // 残り回数をトーストやアラートで出すことも可能ですが、今回は裏側でのみ処理します
+        }
     }
 
     async function copyToClipboard() {
