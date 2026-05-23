@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>トリアージ・サポーター v2.0</title>
+    <style>
+        :root {
+            --jtas1: #2563eb; --jtas2: #dc2626; --jtas3: #f59e0b; --jtas4: #16a34a; --jtas5: #f8fafc;
+            --bg: #f1f5f9; --text-main: #1e293b; --text-sub: #64748b; --border: #cbd5e1; --card: #ffffff;
+        }
+        
+        body { 
+            font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; 
+            background: var(--bg); color: var(--text-main); margin: 0; padding: 0;
+            padding-bottom: 280px; font-size: 16px; line-height: 1.5;
+        }
+        
+        .header { 
+            background: #fff; padding: 16px; border-bottom: 1px solid #e2e8f0; 
+            position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { font-size: 1.25rem; margin: 0; color: #1e40af; font-weight: 800; }
+        .version { font-size: 0.8rem; color: var(--text-sub); font-weight: bold; }
+        
+        .disclaimer-box {
+            background: #fffbeb; border: 1px solid #f59e0b; color: #92400e;
+            padding: 12px; border-radius: 8px; font-size: 0.85rem; 
+            margin: 16px auto; max-width: 600px; box-sizing: border-box; font-weight: bold;
+            line-height: 1.4;
+        }
+        
+        .content { padding: 12px; max-width: 600px; margin: 0 auto; }
+        .step-box { 
+            background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); 
+        }
+        h2 { font-size: 1rem; margin: 0 0 12px; color: var(--text-main); font-weight: 800; border-left: 5px solid #cbd5e1; padding-left: 10px; }
+        
+        .symptom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        .sym-btn { 
+            font-size: 14px; padding: 16px 8px; border: 2px solid #e2e8f0; background: #fff; 
+            border-radius: 12px; cursor: pointer; font-weight: bold; color: var(--text-main);
+        }
+        .sym-btn.active::before { content: '✓ '; }
+        .lv2-btn.active { background: var(--jtas2) !important; color: white !important; border-color: #b91c1c !important; }
+        .lv3-btn.active { background: var(--jtas3) !important; color: #000 !important; border-color: #d97706 !important; }
+
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        
+        .move-btn { 
+            font-size: 13px; padding: 14px 4px; border: 2px solid #e2e8f0; background: #f8fafc; 
+            border-radius: 10px; cursor: pointer; text-align: center; font-weight: bold; color: var(--text-main);
+        }
+        .move-btn.active { background: #3b82f6 !important; color: white !important; border-color: #2563eb !important; }
+
+        .v-opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        .v-opt-btn { 
+            padding: 16px; border-radius: 12px; border: 2px solid #e2e8f0; background: #f1f5f9; 
+            font-weight: bold; font-size: 14px; cursor: pointer; text-align: center; color: var(--text-main);
+        }
+        .v-opt-btn.active { background: #3b82f6 !important; color: white !important; }
+        .v-opt-btn.alert { background: #fee2e2; color: #b91c1c; border-color: #ef4444; }
+        
+        .ac-btn { 
+            display: flex; flex-direction: column; align-items: flex-start; padding: 16px; 
+            margin-bottom: 8px; border: 2px solid #e2e8f0; border-radius: 12px; background: #fff; cursor: pointer;
+        }
+        .ac-btn.active { background: #3b82f6; color: white; border-color: #2563eb; }
+        .ac-head { display: flex; align-items: center; width: 100%; }
+        .ac-head b { font-size: 22px; width: 35px; flex-shrink: 0; }
+        .ac-head span { font-size: 16px; font-weight: 800; }
+        .ac-guide { font-size: 13px; margin-top: 6px; opacity: 0.9; padding-left: 35px; line-height: 1.3; }
+
+        .vital-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .input-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+        .input-group label { font-size: 13px; font-weight: bold; color: var(--text-sub); }
+        input, textarea { 
+            width: 100%; padding: 14px; border: 2px solid var(--border); border-radius: 10px; 
+            font-size: 18px; box-sizing: border-box; color: var(--text-main);
+        }
+        input.lv2-warn { background: #fee2e2 !important; border-color: #ef4444 !important; color: #b91c1c !important; font-weight: 800; }
+        input.lv3-warn { background: #fffbeb !important; border-color: #f59e0b !important; color: #92400e !important; font-weight: 800; }
+
+        .footer-result { 
+            position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 16px 16px 8px; 
+            box-shadow: 0 -10px 15px -3px rgba(0, 0, 0, 0.1); border-top: 1px solid #e2e8f0; z-index: 200; 
+        }
+        .result-card { padding: 16px; border-radius: 14px; text-align: center; border: 3px solid transparent; }
+        .res-lv1 { background: var(--jtas1); color: #fff; }
+        .res-lv2 { background: var(--jtas2); color: #fff; }
+        .res-lv3 { background: var(--jtas3); color: #000; border-color: #d97706; }
+        .res-lv4 { background: var(--jtas4); color: #fff; }
+        .res-lv5 { background: var(--jtas5); color: #000; border-color: #e2e8f0; }
+
+        .result-title { font-size: 1.5rem; font-weight: 900; margin: 0; letter-spacing: -0.05em; }
+        .result-guide { margin: 6px 0 0; font-size: 0.9rem; font-weight: 800; opacity: 0.9; }
+
+        .action-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; margin-top: 12px; }
+        .gen-btn, .copy-btn { padding: 16px; border: none; border-radius: 12px; font-weight: 800; cursor: pointer; font-size: 16px; }
+        .gen-btn { background: #1e293b; color: white; }
+        .copy-btn { background: #2563eb; color: white; }
+
+        .copyright { text-align: center; font-size: 11px; color: var(--text-sub); margin-top: 12px; font-weight: bold; letter-spacing: 0.05em; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🩺 トリアージ・サポーター</h1>
+    <span class="version">v2.0</span>
+</div>
+
+<div class="disclaimer-box">
+    ⚠️ 【免責事項】<br>
+    本ツールは医療機器および診断プログラムではありません。入力データと一般的なトリアージ基準を照合するための「電子メモツール」です。表示されるレベルはあくまで目安であり、最終的な医療的判断や行動指示については、必ず医師の診察や所属施設のプロトコルに従ってください。
+</div>
+
+<div class="content">
+    <div class="step-box">
+        <h2>★ 緊急症状</h2>
+        <div class="symptom-grid">
+            <button class="sym-btn lv2-btn" onclick="toggleSym(this, 2)">突然の意識消失・痙攣</button>
+            <button class="sym-btn lv2-btn" onclick="toggleSym(this, 2)">突然の麻痺・呂律不良</button>
+            <button class="sym-btn lv2-btn" onclick="toggleSym(this, 2)">内因：突然の激しい胸痛</button>
+            <button class="sym-btn lv2-btn" onclick="toggleSym(this, 2)">内因：激しい背部痛</button>
+            <button class="sym-btn lv2-btn" onclick="toggleSym(this, 2)">外因：高エネルギー外傷</button>
+            <button class="sym-btn lv2-btn" onclick="toggleSym(this, 2)">外因：広範囲熱傷</button>
+        </div>
+    </div>
+
+    <div class="step-box">
+        <h2>★ 準緊急症状</h2>
+        <div class="symptom-grid">
+            <button class="sym-btn lv3-btn" onclick="toggleSym(this, 3)">内因：激しい腹痛</button>
+            <button class="sym-btn lv3-btn" onclick="toggleSym(this, 3)">内因：持続する嘔吐</button>
+            <button class="sym-btn lv3-btn" onclick="toggleSym(this, 3)">外因：四肢変形・骨折疑い</button>
+            <button class="sym-btn lv3-btn" onclick="toggleSym(this, 3)">外因：中等度頭部打撲</button>
+            <button class="sym-btn lv3-btn" onclick="toggleSym(this, 3)">中等度の呼吸困難</button>
+            <button class="sym-btn lv3-btn" onclick="toggleSym(this, 3)">39℃以上の高熱</button>
+        </div>
+    </div>
+
+    <div class="step-box">
+        <h2>① 移動手段・歩行状態の変化</h2>
+        <div class="grid-3">
+            <button id="move-none" class="move-btn active" onclick="setMove('none')">変化なし</button>
+            <button id="move-help" class="move-btn" onclick="setMove('help')">要介助化</button>
+            <button id="move-cant" class="move-btn" onclick="setMove('cant')">歩行不可</button>
+        </div>
+        <div class="grid-2">
+            <button id="move-shake" class="move-btn" onclick="setMove('shake')">強いふらつき</button>
+            <button id="move-wheel" class="move-btn" onclick="setMove('wheel')">寝たきり/車椅子化</button>
+        </div>
+    </div>
+
+    <div class="step-box">
+        <h2>② S：自覚症状（本人の訴え）</h2>
+        <textarea id="in-subjective" rows="3" placeholder="主訴、痛みの性質、いつからか等"></textarea>
+    </div>
+
+    <div class="step-box">
+        <h2>③ O：意識状態 (ACVPU)</h2>
+        <div id="ac-A" class="ac-btn active" onclick="setACVPU('A')">
+            <div class="ac-head"><b>A</b> <span>清明 (Alert)</span></div>
+            <div class="ac-guide">目を開けている、普段通り話せる、指示に従える</div>
+        </div>
+        <div id="ac-C" class="ac-btn" onclick="setACVPU('C')">
+            <div class="ac-head"><b>C</b> <span>混乱 (Confusion)</span></div>
+            <div class="ac-guide">目は開いているが、つじつまが合わない・不穏</div>
+        </div>
+        <div id="ac-V" class="ac-btn" onclick="setACVPU('V')">
+            <div class="ac-head"><b>V</b> <span>声掛け (Voice)</span></div>
+            <div class="ac-guide">呼ぶと目を開ける、簡単な指示に反応する</div>
+        </div>
+        <div id="ac-P" class="ac-btn" onclick="setACVPU('P')">
+            <div class="ac-head"><b>P</b> <span>痛み (Pain)</span></div>
+            <div class="ac-guide">痛み刺激で目を開ける、または手足が動く</div>
+        </div>
+        <div id="ac-U" class="ac-btn" onclick="setACVPU('U')">
+            <div class="ac-head"><b>U</b> <span>無反応 (Unresponsive)</span></div>
+            <div class="ac-guide">どんな刺激に対しても全く反応がない</div>
+        </div>
+    </div>
+
+    <div class="step-box">
+        <h2>④ O：バイタルサイン & その他症状</h2>
+        <div class="v-opt-grid">
+            <button id="btn-radial" class="v-opt-btn" onclick="toggleVitalBtn('radial')">橈骨動脈 触知不可</button>
+            <button id="btn-sick" class="v-opt-btn" onclick="toggleVitalBtn('sick')">重症感(Sick)あり</button>
+        </div>
+        <div class="vital-grid">
+            <div class="input-group"><label>呼吸数 (RR)</label><input type="number" id="in-rr" placeholder="12-20" oninput="eval()"></div>
+            <div class="input-group"><label>SpO2 (%)</label><input type="number" id="in-spo2" placeholder="96-" oninput="eval()"></div>
+            <div class="input-group"><label>脈拍 (HR)</label><input type="number" id="in-hr" placeholder="60-100" oninput="eval()"></div>
+            <div class="input-group"><label>血圧上 (sBP)</label><input type="number" id="in-sbp" placeholder="100-" oninput="eval()"></div>
+        </div>
+        <div class="input-group" style="margin-top:10px;"><label>体温 (BT ℃)</label><input type="number" id="in-bt" step="0.1" placeholder="36.5" oninput="eval()"></div>
+        
+        <div class="input-group" style="margin-top:16px;">
+            <label>その他症状・所見 (自由記述)</label>
+            <textarea id="in-other-sym" rows="2" placeholder="浮腫、冷汗、喘鳴、創傷の状態など"></textarea>
+        </div>
+    </div>
+
+    <div class="step-box" style="margin-bottom: 20px;">
+        <h2>生成された記録 (SOAP)</h2>
+        <textarea id="output-soap" style="height:200px; font-size:14px;"></textarea>
+    </div>
+</div>
+
+<div class="footer-result">
+    <div id="res-card" class="result-card res-lv5">
+        <p id="res-text" class="result-title">目安: レベル 5相当</p>
+        <p id="res-guide" class="result-guide">通常通りの対応</p>
+    </div>
+    <div class="action-grid">
+        <button class="gen-btn" onclick="genSOAP()">記録生成</button>
+        <button class="copy-btn" id="copy-btn" onclick="copyToClipboard()">コピー</button>
+    </div>
+    <div class="copyright">©️2026 TACCHIBANANA</div>
+</div>
+
+<script>
+    let symptoms = { lv2: [], lv3: [] };
+    let vitals = { sick: false, radial: false, acvpu: 'A', move: 'none' };
+    const acvpuJP = { A: "Alert(清明/従命可)", C: "Confusion(混乱/不穏)", V: "Voice(呼名反応)", P: "Pain(痛刺激反応)", U: "Unresponsive(無反応)" };
+    const moveJP = { none: "変化なし", help: "要介助化", cant: "歩行不可", shake: "ふらつき", wheel: "寝たきり/車椅子化" };
+
+    function toggleSym(btn, lv) {
+        const name = btn.innerText.replace('✓ ', '');
+        const key = 'lv' + lv;
+        if (symptoms[key].includes(name)) {
+            symptoms[key] = symptoms[key].filter(s => s !== name);
+            btn.classList.remove('active');
+        } else {
+            symptoms[key].push(name);
+            btn.classList.add('active');
+        }
+        eval();
+    }
+
+    function toggleVitalBtn(id) {
+        vitals[id] = !vitals[id];
+        document.getElementById('btn-' + id).classList.toggle('alert', vitals[id]);
+        eval();
+    }
+
+    function setACVPU(v) {
+        vitals.acvpu = v;
+        ['A','C','V','P','U'].forEach(k => document.getElementById('ac-'+k).classList.toggle('active', v===k));
+        eval();
+    }
+
+    function setMove(v) {
+        vitals.move = v;
+        ['none','help','cant','shake','wheel'].forEach(k => document.getElementById('move-'+k).classList.toggle('active', v===k));
+        eval();
+    }
+
+    function eval() {
+        let lv = 5;
+        const rr = parseInt(document.getElementById('in-rr').value);
+        const spo2 = parseInt(document.getElementById('in-spo2').value);
+        const sbp = parseInt(document.getElementById('in-sbp').value);
+        const hr = parseInt(document.getElementById('in-hr').value);
+        const bt = parseFloat(document.getElementById('in-bt').value);
+
+        document.getElementById('in-rr').className = (rr >= 30 || rr < 10) ? 'lv2-warn' : (rr >= 22 ? 'lv3-warn' : '');
+        document.getElementById('in-spo2').className = (spo2 < 90) ? 'lv2-warn' : (spo2 < 92 ? 'lv3-warn' : '');
+        document.getElementById('in-hr').className = (hr >= 120 || hr <= 40) ? 'lv2-warn' : (hr >= 100 || (hr > 40 && hr <= 50) ? 'lv3-warn' : '');
+        document.getElementById('in-sbp').className = (sbp <= 90) ? 'lv2-warn' : (sbp <= 100 ? 'lv3-warn' : '');
+
+        if (vitals.radial || vitals.acvpu === 'P' || vitals.acvpu === 'U' || rr >= 30 || rr < 10 || spo2 < 90 || sbp <= 90 || hr >= 120 || hr <= 40) {
+            lv = 1;
+        } else if (symptoms.lv2.length > 0 || vitals.sick || vitals.acvpu === 'V' || spo2 < 92 || bt >= 39.0 || bt < 35.0 || vitals.move === 'cant') {
+            lv = 2;
+        } else if (symptoms.lv3.length > 0 || vitals.acvpu === 'C' || bt >= 38.0 || rr >= 22 || sbp <= 100 || hr >= 100 || hr <= 50 || vitals.move !== 'none') {
+            lv = 3;
+        } else if (!isNaN(rr) || !isNaN(spo2) || !isNaN(hr) || !isNaN(sbp) || !isNaN(bt)) {
+            lv = 4;
+        }
+
+        // 薬機法対応：断定的な表現を避け、施設規定への誘導を追加
+        const config = {
+            1: ["目安: レベル 1相当 (蘇生)", "施設規定に従い直ちに医師報告・救急要請", "res-lv1"],
+            2: ["目安: レベル 2相当 (緊急)", "施設規定に従い至急の受診調整・報告", "res-lv2"],
+            3: ["目安: レベル 3相当 (準緊急)", "施設規定に従い早めの報告・観察強化", "res-lv3"],
+            4: ["目安: レベル 4相当 (低緊急)", "通常観察・必要時経過報告", "res-lv4"],
+            5: ["目安: レベル 5相当 (非緊急)", "通常通りの対応", "res-lv5"]
+        };
+        
+        document.getElementById('res-text').innerText = config[lv][0];
+        document.getElementById('res-guide').innerText = config[lv][1];
+        document.getElementById('res-card').className = 'result-card ' + config[lv][2];
+    }
+
+    function genSOAP() {
+        const sub = document.getElementById('in-subjective').value || '特記なし';
+        const otherSym = document.getElementById('in-other-sym').value || 'なし';
+        const rr = document.getElementById('in-rr').value || '-';
+        const spo2 = document.getElementById('in-spo2').value || '-';
+        const hr = document.getElementById('in-hr').value || '-';
+        const sbp = document.getElementById('in-sbp').value || '-';
+        const bt = document.getElementById('in-bt').value || '-';
+        const allSym = [...symptoms.lv2, ...symptoms.lv3].join('、') || 'なし';
+        const resText = document.getElementById('res-text').innerText;
+
+        document.getElementById('output-soap').value = `【トリアージ基準 確認メモ】
+基準該当目安：${resText}
+
+S：「${sub}」
+
+O：
+・意識：${acvpuJP[vitals.acvpu]}
+・移動・歩行：${moveJP[vitals.move]}
+・バイタル：BT ${bt}℃ / RR ${rr} / SpO2 ${spo2}% / HR ${hr} / sBP ${sbp}
+・選択症状：${allSym}
+・その他所見：${otherSym}
+・全体印象：${vitals.sick?'Sick appearanceあり':'Not Sick'}
+
+A：入力データを既存のトリアージ基準に照らし合わせた結果、【${resText}】に該当する可能性がある。
+※本ツールによる結果は参考目安であり、確定的な医療診断ではない。
+
+P：所属施設のプロトコルに基づき対応。${document.getElementById('res-guide').innerText}。状態変化に留意し継続観察。`;
+    }
+
+    async function copyToClipboard() {
+        const text = document.getElementById('output-soap').value;
+        if (!text) return alert("記録を生成してください。");
+        try {
+            await navigator.clipboard.writeText(text);
+            const btn = document.getElementById('copy-btn');
+            btn.innerText = "コピー完了！";
+            btn.style.background = "#059669";
+            setTimeout(() => { btn.innerText = "コピー"; btn.style.background = "#2563eb"; }, 2000);
+        } catch (err) { alert("コピー失敗"); }
+    }
+</script>
+</body>
+</html>
